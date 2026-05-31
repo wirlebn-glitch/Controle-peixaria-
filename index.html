@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Estoque Pescados</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --card-bg: #1e1e24;
+            --accent-color: #00adb5;
+            --text-color: #eeeeee;
+            --text-muted: #848484;
+            --danger: #ff4a4a;
+            --success: #4ade80;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Container do App imitando Tela de Celular */
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            height: 100vh;
+            background: var(--card-bg);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        /* Telas */
+        .screen {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+            padding-bottom: 90px;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--accent-color);
+            border-bottom: 2px solid #2e2e36;
+            padding-bottom: 10px;
+        }
+
+        /* Tela 1: Home com Vídeo */
+        #screen-1 {
+            padding: 0;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Rodapé de Navegação Fixo */
+        .footer-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #18181c;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            border-top: 1px solid #2e2e36;
+            z-index: 10;
+        }
+
+        .nav-btn {
+            background: var(--accent-color);
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+
+        .nav-btn:active {
+            transform: scale(0.95);
+        }
+
+        .datetime-display {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Botões de Categoria (Menu da Tela 2) */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .menu-card {
+            background: #2a2a32;
+            padding: 20px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 600;
+            transition: background 0.2s;
+            border-left: 5px solid var(--accent-color);
+        }
+
+        .menu-card:hover {
+            background: #34343d;
+        }
+
+        /* Formulários e Inputs */
+        .form-group {
+            background: #2a2a32;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .form-group h3 {
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #121214;
+            border: 1px solid #34343d;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-add { background: var(--success); color: #000; }
+        .btn-back { background: #444; color: #fff; margin-bottom: 15px; }
+        .btn-action:active { opacity: 0.8; }
+
+        /* Lista de Itens (Tabela/Colunas de Produtos) */
+        .product-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .product-card {
+            background: #2a2a32;
+            padding: 15px;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .product-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            text-align: center;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .grid-item {
+            background: #1e1e24;
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        .grid-item span {
+            display: block;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .grid-item.total {
+            background: #34343d;
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        .product-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn-small {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .btn-edit { background: #eab308; color: #000; }
+        .btn-del { background: var(--danger); color: #fff; }
+
+        /* Tela de Fechamento */
+        .btn-close-box {
+            background: #3b82f6;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: bold;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <div id="screen-1" class="screen active">
+        <video src="https://coherent-orange-jcuxn15zcg.edgeone.app/VID_20260524_151316.mp4" autoplay loop muted playsinline></video>
+    </div>
+
+    <div id="screen-2" class="screen">
+        <h2>🗓️ Estoque Principal</h2>
+        <div class="menu-grid">
+            <div class="menu-card" onclick="openCategory(3, 'frescos')">🐟 Câmara Peixes Frescos</div>
+            <div class="menu-card" onclick="openCategory(4, 'congelados')">❄️ Câmara Peixes Congelados</div>
+            <div class="menu-card" onclick="openCategory(5, 'peixes')">🐟 Peixes</div>
+            <div class="menu-card" onclick="openCategory(6, 'bebidas')">🍾 Bebidas</div>
+            <div class="menu-card" onclick="openCategory(7, 'mercearia')">🛒 Mercearia</div>
+            <div class="menu-card" onclick="goToScreen(8)" style="border-left-color: #3b82f6;">💼 Fechamento de Estoque</div>
+        </div>
+    </div>
+
+    <div id="screen-category" class="screen">
+        <button class="btn-action btn-back" onclick="goToScreen(2)">← Voltar ao Estoque</button>
+        <h2 id="category-title">Categoria</h2>
+
+        <div class="form-group">
+            <h3 id="form-action-title">Incluir Novo Produto</h3>
+            <input type="hidden" id="prod-index">
+            <input type="text" id="prod-nome" placeholder="Nome do produto (Ex: Salmão)">
+            
+            <div id="price-container" style="display: none;">
+                <input type="number" id="prod-custo" placeholder="Custo de venda R$" step="0.01">
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <input type="number" id="prod-entrada" placeholder="Entrada" step="0.01">
+                <input type="number" id="prod-saida" placeholder="Saída" step="0.01">
+            </div>
+            <button class="btn-action btn-add" id="btn-save" onclick="saveProduct()">Salvar Produto</button>
+        </div>
+
+        <div class="product-list" id="products-render"></div>
+    </div>
+
+    <div id="screen-8" class="screen">
+        <button class="btn-action btn-back" onclick="goToScreen(2)">← Voltar ao Estoque</button>
+        <h2>💼 Fechamento de Estoque</h2>
+        
+        <div class="btn-close-box" onclick="copyFechamento('frescos')">
+            <span>🐟 Câmara de Peixes Frescos</span>
+            <span>Copiar TXT 📋</span>
+        </div>
+        <div class="btn-close-box" onclick="copyFechamento('congelados')">
+            <span>❄️ Câmara de Peixes Congelados</span>
+            <span>Copiar TXT 📋</span>
+        </div>
+        <div class="btn-close-box" onclick="copyFechamento('peixes')">
+            <span>🐟 Peixes</span>
+            <span>Copiar TXT 📋</span>
+        </div>
+        <div class="btn-close-box" onclick="copyFechamento('bebidas')">
+            <span>🍾 Bebidas</span>
+            <span>Copiar TXT 📋</span>
+        </div>
+        <div class="btn-close-box" onclick="copyFechamento('mercearia')">
+            <span>🛒 Mercearia</span>
+            <span>Copiar TXT 📋</span>
+        </div>
+    </div>
+
+    <div class="footer-nav">
+        <button class="nav-btn" id="main-nav-btn" onclick="toggleMainNavigation()">
+            🗓️ estoque
+        </button>
+        <div class="datetime-display" id="live-datetime">--/--/---- --:--:-- - ---</div>
+    </div>
+
+</div>
+
+<script>
+    // Banco de dados em memória inicializado com os exemplos solicitados
+    let estoque = {
+        frescos: [{ nome: "Salmão inteiro", entrada: 10, saida: 2, atual: 8, unidade: "kg" }],
+        congelados: [{ nome: "Anéis lula", entrada: 20, saida: 5, atual: 15, unidade: "kg" }],
+        peixes: [{ nome: "Robalo", entrada: 15, saida: 3, atual: 12, unidade: "kg" }],
+        bebidas: [{ nome: "Vinho tinto", custo: 89.90, entrada: 30, saida: 10, atual: 20, unidade: "Qt" }],
+        mercearia: [{ nome: "Leite coco", custo: 5.50, entrada: 50, saida: 12, atual: 38, unidade: "Qt" }]
+    };
+
+    let currentCategory = '';
+    let currentScreen = 1;
+
+    // Mapeamento de Títulos amigáveis
+    const categoryTitles = {
+        frescos: "🐟 Câmara de Peixes Frescos",
+        congelados: "❄️ Câmara de Peixes Congelados",
+        peixes: "🐟 Peixes",
+        bebidas: "🍾 Bebidas",
+        mercearia: "🛒 Mercearia"
+    };
+
+    // Atualizador de Data/Hora em tempo real
+    function updateDateTime() {
+        const agora = new Date();
+        const opcoes = { 
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+            weekday: 'long'
+        };
+        document.getElementById('live-datetime').innerText = agora.toLocaleDateString('pt-BR', opcoes);
+    }
+    setInterval(updateDateTime, 1000);
+    updateDateTime();
+
+    // Navegação básica entre telas
+    function goToScreen(screenNumber) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        
+        if(screenNumber >= 3 && screenNumber <= 7) {
+            document.getElementById('screen-category').classList.add('active');
+        } else {
+            document.getElementById(`screen-${screenNumber}`).classList.add('active');
+        }
+        
+        currentScreen = screenNumber;
+        
+        // Ajusta o botão do rodapé dependendo de onde está
+        const navBtn = document.getElementById('main-nav-btn');
+        if(screenNumber === 1) {
+            navBtn.innerHTML = "🗓️ estoque";
+        } else {
+            navBtn.innerHTML = "🏠 Voltar ao Vídeo";
+        }
+    }
+
+    // Ação do botão do Rodapé
+    function toggleMainNavigation() {
+        if(currentScreen === 1) {
+            goToScreen(2);
+        } else {
+            goToScreen(1);
+        }
+    }
+
+    // Controle de Abertura de Categorias Dinâmicas
+    function openCategory(screenId, categoryKey) {
+        currentCategory = categoryKey;
+        goToScreen(screenId);
+        
+        // Configura título e campos específicos (Bebidas e Mercearia usam Custo e Qt)
+        document.getElementById('category-title').innerText = categoryTitles[categoryKey];
+        const priceContainer = document.getElementById('price-container');
+        
+        if(categoryKey === 'bebidas' || categoryKey === 'mercearia') {
+            priceContainer.style.display = 'block';
+            document.getElementById('prod-entrada').placeholder = "Entrada (Qt)";
+            document.getElementById('prod-saida').placeholder = "Saída (Qt)";
+        } else {
+            priceContainer.style.display = 'none';
+            document.getElementById('prod-entrada').placeholder = "Entrada (kg)";
+            document.getElementById('prod-saida').placeholder = "Saída (kg)";
+        }
+        
+        clearForm();
+        renderProducts();
+    }
+
+    // Limpar o formulário de inserção
+    function clearForm() {
+        document.getElementById('prod-index').value = "";
+        document.getElementById('prod-nome').value = "";
+        document.getElementById('prod-custo').value = "";
+        document.getElementById('prod-entrada').value = "";
+        document.getElementById('prod-saida').value = "";
+        document.getElementById('form-action-title').innerText = "Incluir Novo Produto";
+    }
+
+    // Salvar ou Editar Produto
+    function saveProduct() {
+        const index = document.getElementById('prod-index').value;
+        const nome = document.getElementById('prod-nome').value.trim();
+        const custo = parseFloat(document.getElementById('prod-custo').value) || 0;
+        const entrada = parseFloat(document.getElementById('prod-entrada').value) || 0;
+        const calda = parseFloat(document.getElementById('prod-saida').value) || 0; // saída
+        
+        if(!nome) {
+            alert("Por favor, insira o nome do produto.");
+            return;
+        }
+
+        const atual = entrada - calda;
+        const unidade = (currentCategory === 'bebidas' || currentCategory === 'mercearia') ? 'Qt' : 'kg';
+
+        const produtoDados = {
+            nome,
+            entrada,
+            saida: calda,
+            atual,
+            unidade
+        };
+
+        if(currentCategory === 'bebidas' || currentCategory === 'mercearia') {
+            produtoDados.custo = custo;
+        }
+
+        if(index === "") {
+            // Incluir Novo
+            estoque[currentCategory].push(produtoDados);
+        } else {
+            // Editar Existente
+            estoque[currentCategory][index] = produtoDados;
+        }
+
+        clearForm();
+        renderProducts();
+    }
+
+    // Renderizar lista de produtos da categoria ativa
+    function renderProducts() {
+        const container = document.getElementById('products-render');
+        container.innerHTML = "";
+
+        estoque[currentCategory].forEach((prod, index) => {
+            const temCusto = prod.custo !== undefined;
+            
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            card.innerHTML = `
+                <div class="product-title">${prod.nome}</div>
+                ${temCusto ? `<div style="font-size:13px; margin-bottom:8px; color:#eab308">Custo de Venda: R$ ${prod.custo.toFixed(2)}</div>` : ''}
+                <div class="product-grid">
+                    <div class="grid-item"><span>Entrada</span>${prod.entrada} ${prod.unidade}</div>
+                    <div class="grid-item"><span>Saída</span>${prod.saida} ${prod.unidade}</div>
+                    <div class="grid-item total"><span>= Atual</span>${prod.atual} ${prod.unidade}</div>
+                </div>
+                <div class="product-actions">
+                    <button class="btn-small btn-edit" onclick="editProduct(${index})">Editar</button>
+                    <button class="btn-small btn-del" onclick="deleteProduct(${index})">Excluir</button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // Editar registro
+    function editProduct(index) {
+        const prod = estoque[currentCategory][index];
+        document.getElementById('prod-index').value = index;
+        document.getElementById('prod-nome').value = prod.nome;
+        if(prod.custo !== undefined) document.getElementById('prod-custo').value = prod.custo;
+        document.getElementById('prod-entrada').value = prod.entrada;
+        document.getElementById('prod-saida').value = prod.saida;
+        
+        document.getElementById('form-action-title').innerText = "Editar Produto";
+        document.getElementById('category-title').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Excluir registro
+    function deleteProduct(index) {
+        if(confirm("Tem certeza que deseja excluir este item?")) {
+            estoque[currentCategory].splice(index, 1);
+            renderProducts();
+        }
+    }
+
+    // TELA 8: Função de Fechamento e Cópia de texto (TXT)
+    function copyFechamento(categoryKey) {
+        const agora = new Date();
+        const opcoes = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'long' };
+        const dataHoraString = agora.toLocaleDateString('pt-BR', opcoes);
+        
+        let tituloTxt = categoryTitles[categoryKey].toUpperCase();
+        let txtOutput = `====================================\n`;
+        txtOutput += `${tituloTxt}\n`;
+        txtOutput += `Data/Hora: ${dataHoraString}\n`;
+        txtOutput += `====================================\n\n`;
+
+        const itens = estoque[categoryKey];
+
+        if(itens.length === 0) {
+            txtOutput += "Nenhum produto em estoque nesta categoria.\n";
+        } else {
+            itens.forEach(prod => {
+                const un = prod.unidade;
+                txtOutput += `Produto: ${prod.nome}\n`;
+                if(prod.custo !== undefined) {
+                    txtOutput += `Custo de Venda: R$ ${prod.custo.toFixed(2)}\n`;
+                }
+                txtOutput += `Entrada: ${prod.entrada} ${un} | Saída: ${prod.saida} ${un}\n`;
+                txtOutput += `Estoque Atual: ${prod.atual} ${un}\n`;
+                txtOutput += `------------------------------------\n`;
+            });
+        }
+
+        // API de transferência para Área de Transferência (Clipboard)
+        navigator.clipboard.writeText(txtOutput).then(() => {
+            alert(`Dados de ${categoryTitles[categoryKey]} copiados com sucesso em formato TXT!`);
+        }).catch(err => {
+            alert('Erro ao copiar dados: ', err);
+        });
+    }
+</script>
+
+</body>
+</html>
